@@ -65,6 +65,9 @@ services:
       SETUP_TOKEN: ${SETUP_TOKEN:-}
       TRUST_PROXY: ${TRUST_PROXY:-false}
       TZ: ${TZ:-UTC}
+      # Adds the machine Morche runs on as a server ("This server"), waiting
+      # for you to sign in to it once from the panel. Needs extra_hosts below.
+      MANAGE_HOST: ${MANAGE_HOST:-false}
 
       # --- Optional (defaults shown) ---
       # ANSIBLE_SANDBOX: auto
@@ -84,6 +87,12 @@ services:
       # SOFTWARE_CHECK_INTERVAL: 6h
       # MONITOR_HISTORY: 336h
       # SCHEDULE_TICK: 15s
+      # MANAGE_HOST_ADDRESS: host.docker.internal
+      # MANAGE_HOST_PORT: 22
+      # MANAGE_HOST_USER: root
+    # Lets the backend reach this machine's SSH server (MANAGE_HOST).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       # Log archives kept on Morche's own machine (Settings › Logs & archives).
       - logarchives:/home/morche/log-archives

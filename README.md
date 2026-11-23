@@ -189,6 +189,7 @@ them into `compose.yml`.
 | `COOKIE_INSECURE` | `true` on plain http, `false` behind https |
 | `TRUST_PROXY` | `true` only behind a proxy that sets `X-Forwarded-For` |
 | `TZ` | Time zone, e.g. `Europe/Berlin` |
+| `MANAGE_HOST` | `true` = this machine shows up in Morche as "This server", ready for a one-time sign-in |
 
 After changing `.env`, apply it with `docker compose up -d`.
 
@@ -269,6 +270,9 @@ services:
       SETUP_TOKEN: ${SETUP_TOKEN:-}
       TRUST_PROXY: ${TRUST_PROXY:-false}
       TZ: ${TZ:-UTC}
+      # Adds the machine Morche runs on as a server ("This server"), waiting
+      # for you to sign in to it once from the panel. Needs extra_hosts below.
+      MANAGE_HOST: ${MANAGE_HOST:-false}
 
       # --- Optional (defaults shown) ---
       # ANSIBLE_SANDBOX: auto
@@ -288,6 +292,12 @@ services:
       # SOFTWARE_CHECK_INTERVAL: 6h
       # MONITOR_HISTORY: 336h
       # SCHEDULE_TICK: 15s
+      # MANAGE_HOST_ADDRESS: host.docker.internal
+      # MANAGE_HOST_PORT: 22
+      # MANAGE_HOST_USER: root
+    # Lets the backend reach this machine's SSH server (MANAGE_HOST).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       # Log archives kept on Morche's own machine (Settings › Logs & archives).
       - logarchives:/home/morche/log-archives
@@ -363,6 +373,10 @@ background job off.
 | `SOFTWARE_CHECK_INTERVAL` | backend | no | `6h` | How often servers are scanned for applications and updates |
 | `MONITOR_HISTORY` | backend | no | `336h` | How long single uptime checks are kept |
 | `SCHEDULE_TICK` | backend | no | `15s` | How often Morche looks for cron jobs that are due |
+| `MANAGE_HOST` | backend | no | `false` | Add the machine Morche runs on as a server, waiting for a sign-in |
+| `MANAGE_HOST_ADDRESS` | backend | no | `host.docker.internal` | Where the backend reaches that machine over SSH |
+| `MANAGE_HOST_PORT` | backend | no | `22` | Its SSH port |
+| `MANAGE_HOST_USER` | backend | no | `root` | The user Morche's key goes on when you add it by hand |
 
 \* Not enforced by the backend, but the panel won't work without them in this
 setup: `compose.yml` fills both from `PANEL_URL`.
@@ -442,6 +456,18 @@ and `336h` is 14 days. Uptime monitors' daily totals are kept for good.
 
 **`SCHEDULE_TICK`.** How often due cron jobs are started. `0` means they never
 run on time, though Run now still works.
+
+**`MANAGE_HOST`.** Adds the machine Morche runs on as a server called "This
+server", once (delete it and it stays gone; Add server offers it again). It
+waits for a sign-in: open it, press **Sign in…**, and type a user of this
+machine with its password. Morche puts a key of its own on the machine (on
+root through sudo, unless you turn that off), checks it, and forgets the
+password. Or run the one command it shows there. The backend reaches the
+machine at `host.docker.internal`, which the `extra_hosts` line in
+`compose.yml` provides; the machine's SSH server must accept connections from
+the Docker network (allow it on port 22 if a firewall is on). In Containers,
+Morche's own project is tagged **Morche itself**, and anything that would stop
+it asks first.
 
 </details>
 
