@@ -393,10 +393,13 @@ SSH key, password and token you save is encrypted with it. Changing or losing
 it makes them unreadable: back it up with the database, and never change it on
 a running install.
 
-**`API_URL`.** Read only by the panel container, which writes it into the
-panel's files when it starts. It must be reachable from people's browsers, not
-just from this machine, so use the machine's IP or a domain, not `localhost`
-or `backend`. After changing it, `docker compose up -d` recreates the panel.
+**`API_URL`.** Read only by the panel container, which hands it to browsers on
+every page load. It must be reachable from people's browsers, not just from
+this machine, so use the machine's IP or a domain, not `localhost` or
+`backend`. When the panel is on https, `API_URL` must be https too, or
+browsers block the requests (mixed content). After changing it,
+`docker compose up -d` recreates the panel and browsers pick it up on their
+next page load.
 
 **`PANEL_URL`, `CORS_ALLOWED_ORIGINS`.** `PANEL_URL` must match the browser's
 address bar exactly (scheme, host and port), or the backend refuses the
@@ -543,7 +546,7 @@ docker compose up -d
 | Symptom | Fix |
 |---|---|
 | Signing in doesn't stick | On plain http `COOKIE_INSECURE` must be `true`; behind https it must be `false` |
-| The panel says it can't reach the server | `API_URL` must be reachable from the browser (not `localhost` unless you browse on this machine), and `PANEL_URL` must match the address bar exactly (scheme, host and port) |
+| The panel says it can't reach the server | `API_URL` must be reachable from the browser (not `localhost` unless you browse on this machine), https when the panel is on https (`blocked:mixed-content` in the browser's Network tab), and `PANEL_URL` must match the address bar exactly (scheme, host and port) |
 | Locked out of every admin account | `docker compose exec backend server reset-admin` |
 | Only admins can run Ansible playbooks | The playbook sandbox needs user namespaces, which Docker's default profiles refuse. Uncomment the `security_opt` lines in `compose.yml` |
 | Something else | `docker compose logs -f backend` (or `frontend`) |
