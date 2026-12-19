@@ -58,8 +58,8 @@ database "Sessions cache" redis lab-redis 6379 "" "$LAB_PASSWORD" ""
 
 log "seed: storage"
 st=$(api POST /storages "$(j --arg pw "$LAB_PASSWORD" \
-  '{name:"Backups (RustFS)", protocol:"s3", host:"lab-s3",
-    port:9000, tls:"none", path_style:true, region:"us-east-1",
+  '{name:"Backups (RustFS)", protocol:"s3", host:"http://lab-s3",
+    port:9000, path_style:true, region:"us-east-1",
     username:"morche", secret:$pw}')" | id)
 # The S3 server may still be starting: try for a minute.
 for b in backups media; do
