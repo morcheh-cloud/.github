@@ -9,6 +9,8 @@ for t in "${HISTORY_TABLES[@]}"; do dump_args+=(-t "public.$t"); done
 pg_dump -d morche --data-only --no-owner "${dump_args[@]}" > /tmp/history.sql
 
 backend_stop
+# Whatever goes wrong from here, the backend comes back up.
+trap backend_start EXIT
 psql_q -d postgres -c "DROP DATABASE morche WITH (FORCE)"
 psql_q -d postgres -c "CREATE DATABASE morche TEMPLATE morche_golden"
 
@@ -18,6 +20,8 @@ tables=$(IFS=,; echo "${HISTORY_TABLES[*]}")
   echo "SET session_replication_role = replica;"
   echo "TRUNCATE ${tables};"
   cat /tmp/history.sql
+  # pg_dump's output empties search_path; the names below are unqualified.
+  echo "SET search_path = public;"
   echo "SET session_replication_role = DEFAULT;"
   cat <<SQL
 -- Rows about things a visitor made (and the reset removed) go too.
@@ -60,5 +64,4 @@ redis-cli -h redis -a "$REDIS_PASSWORD" --no-auth-warning FLUSHALL >/dev/null
 
 log "reset: rebuilding lab servers"
 lab up -d --force-recreate --remove-orphans || log "lab didn't fully start"
-backend_start
 log "reset done"
